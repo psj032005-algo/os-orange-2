@@ -158,11 +158,30 @@ static int write_tree_level(IndexEntry *entries, int count, int depth, ObjectID 
                 }
                 j++;
             }
-            
+
+            ObjectID sub_tree_id;
+            if (write_tree_level(entries + i, j - i, depth + dir_len + 1, &sub_tree_id) != 0) {
+                return -1;
+            }
+
+            TreeEntry *te = &tree.entries[tree.count++];
+            te->mode = MODE_DIR;
+            strcpy(te->name, dir_name);
+            te->hash = sub_tree_id;
+
             i = j;
         }
     }
-    return -1;
+
+    void *tree_data = NULL;
+    size_t tree_len = 0;
+    if (tree_serialize(&tree, &tree_data, &tree_len) != 0) {
+        return -1;
+    }
+
+    int rc = object_write(OBJ_TREE, tree_data, tree_len, id_out);
+    free(tree_data);
+    return rc;
 }
 
 int tree_from_index(ObjectID *id_out) {
