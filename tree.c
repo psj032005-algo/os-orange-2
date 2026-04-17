@@ -145,7 +145,21 @@ static int write_tree_level(IndexEntry *entries, int count, int depth, ObjectID 
             te->hash = entries[i].hash;
             i++;
         } else {
-            i++;
+            int dir_len = slash - (path + depth);
+            char dir_name[256];
+            strncpy(dir_name, path + depth, dir_len);
+            dir_name[dir_len] = '\0';
+
+            int j = i;
+            while (j < count) {
+                const char *p = entries[j].path + depth;
+                if (strncmp(p, dir_name, dir_len) != 0 || p[dir_len] != '/') {
+                    break;
+                }
+                j++;
+            }
+            
+            i = j;
         }
     }
     return -1;
