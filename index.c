@@ -232,5 +232,22 @@ int index_add(Index *index, const char *path) {
     }
     free(data);
     
-    return -1;
+    IndexEntry *entry = index_find(index, path);
+    if (!entry) {
+        if (index->count >= MAX_INDEX_ENTRIES) return -1;
+        entry = &index->entries[index->count++];
+        strncpy(entry->path, path, sizeof(entry->path) - 1);
+        entry->path[sizeof(entry->path) - 1] = '\0';
+    }
+    
+    uint32_t mode = 0100644; // MODE_FILE
+    if (S_ISDIR(st.st_mode)) mode = 0040000; // MODE_DIR
+    else if (st.st_mode & S_IXUSR) mode = 0100755; // MODE_EXEC
+    
+    entry->mode = mode;
+    entry->hash = id;
+    entry->mtime_sec = (uint64_t)st.st_mtime;
+    entry->size = (uint32_t)st.st_size;
+    
+    return index_save(index);
 }
