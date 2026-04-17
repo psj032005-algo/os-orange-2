@@ -136,7 +136,17 @@ static int write_tree_level(IndexEntry *entries, int count, int depth, ObjectID 
     int i = 0;
     while (i < count && tree.count < MAX_TREE_ENTRIES) {
         const char *path = entries[i].path;
-        i++;
+        const char *slash = strchr(path + depth, '/');
+        
+        if (!slash) {
+            TreeEntry *te = &tree.entries[tree.count++];
+            te->mode = entries[i].mode;
+            strcpy(te->name, path + depth);
+            te->hash = entries[i].hash;
+            i++;
+        } else {
+            i++;
+        }
     }
     return -1;
 }
